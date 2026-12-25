@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Chatterbox TTS Service
+  chatterbox-tts:
+    build:
+      context: ./chatterbox-tts
+      dockerfile: Dockerfile
+    container_name: chatterbox-tts
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount local voice models directory
+      - ./voice-models:/models
+      # Mount audio output directory (optional, for persistence)
+      - ./audio-output:/tmp/audio
+    environment:
+      - MODELS_DIR=/models
+      - AUDIO_DIR=/tmp/audio
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Main Application (runs on host via npm run dev)
+  # Note: The main app runs directly on the host machine using Replit workflows
+  # To connect to TTS service, set: TTS_SERVICE_URL=http://localhost:8000
+  
+  # If you want to run the app in Docker as well, uncomment below:
+  # app:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: think-and-grow-rich-app
+  #   ports:
+  #     - "5000:5000"
+  #   environment:
+  #     - TTS_SERVICE_URL=http://chatterbox-tts:8000
+  #     - NODE_ENV=production
+  #   depends_on:
+  #     - chatterbox-tts
+  #   restart: unless-stopped
+
+# Create named volumes for persistence (optional)
+volumes:
+  voice-models:
+  audio-output:
